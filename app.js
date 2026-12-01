@@ -1,5 +1,5 @@
 'use strict';
-// Web v1.1: all 3 NP positions, 60 ordered sequences per no-main hand.
+// Web v1.4: main-servant A buffs are split by card color (red/blue/green).
 // Based on MATLAB v1.4 damage formulas, not restricted to NP first.
 // Game mechanics/rounding remain as in MATLAB v1.4; verify against Mooncell before publication as authoritative.
 const CLASS_OPTIONS=[['saber','Saber 剑'],['archer','Archer 弓'],['lancer','Lancer 枪'],['rider','Rider 骑'],['caster','Caster 术'],['assassin','Assassin 杀'],['berserker','Berserker 狂'],['ruler','Ruler 裁'],['avenger','Avenger 仇'],['mooncancer','MoonCancer 月癌'],['alterego','AlterEgo AE'],['foreigner','Foreigner 降'],['pretender','Pretender 伪'],['shielder','Shielder 盾']];
@@ -24,17 +24,34 @@ function classMatch(att,def){
 }
 function attributeMatch(att,def){if(att==='地')return def==='天'?.9:def==='人'?1.1:1;if(att==='兽'&&def==='星')return 1.1;return 1;}
 function cardName(owner,c){return (owner===1?'光狐':'水卑')+({1:'红',2:'蓝',3:'绿'})[c];}
-function oneCard(owner,c,position,firstBonus,busterChain,cfg){
+function mainBuff(cfg, owner, color, postNP){
+  // A buffs are split by normal-card color: B (red), A (blue), Q (green).
+  // Party and per-servant buffs sum within their own A/B/C categories.
+  const target=owner===1?'Fox':'Himi';
+  const aKey={1:'AB',2:'AA',3:'AQ'}[color];
+  const before=cfg.mainBuff.pre, after=cfg.mainBuff.post;
+  const output={A:before.Party[aKey]+before[target][aKey],
+                B:before.Party.B+before[target].B,
+                C:before.Party.C+before[target].C};
+  if(postNP){
+    output.A+=after.Party[aKey]+after[target][aKey];
+    output.B+=after.Party.B+after[target].B;
+    output.C+=after.Party.C+after[target].C;
+  }
+  return output;
+}
+function oneCard(owner,c,position,firstBonus,busterChain,cfg,postNP=false){
   const fox=owner===1;
   const s=fox?cfg.fox:cfg.himi;
   const classFactor=fox?.9:1;
   const classMultiplier=classMatch(fox?'assassin':'pretender',cfg.enemyClass);
   const attrMultiplier=attributeMatch(fox?'兽':'地',cfg.affinity);
   const baseA=fox?[.20,.30,.08]:[.20,.25,0];
-  const A=baseA[c-1]+(s.tree?.20:0);
+  const fromMain=mainBuff(cfg,owner,c,postNP);
+  const A=baseA[c-1]+(s.tree?.20:0)+fromMain.A;
   const target=fox?'archer':'saber';
-  const B=.20+(s.p3&&cfg.enemyClass===target?.30:0);
-  const C=(fox?.68:.55)+(s.p4?.30:0)+(s.tree?[.20,.40,.60][c-1]:0);
+  const B=.20+(s.p3&&cfg.enemyClass===target?.30:0)+fromMain.B;
+  const C=(fox?.68:.55)+(s.p4?.30:0)+(s.tree?[.20,.40,.60][c-1]:0)+fromMain.C;
   const baseCards=[1.5,1,.8];
   const posScale=1+.2*(position-1);
   const cardMult=baseCards[c-1]*posScale;
@@ -59,8 +76,8 @@ function optimizeHand(hand, cfg) {
       const firstBonus=(firstColor===1||mighty)?0.5:0;
       const aPosition=npPosition===1?2:1;
       const bPosition=npPosition===3?2:3;
-      const damage=oneCard(OWNERS[aId],ca,aPosition,firstBonus,busterChain,cfg)
-                  +oneCard(OWNERS[bId],cb,bPosition,firstBonus,busterChain,cfg);
+      const damage=oneCard(OWNERS[aId],ca,aPosition,firstBonus,busterChain,cfg,aPosition>npPosition)
+                  +oneCard(OWNERS[bId],cb,bPosition,firstBonus,busterChain,cfg,bPosition>npPosition);
       if(damage>best){
         best=damage; bestA=a; bestB=b;
         const n='主手'+({B:'红',A:'蓝',Q:'绿'})[cfg.npColor]+'宝具';
@@ -85,7 +102,16 @@ function evaluate(cfg){
   return {total:(2751+successCount)/3003,conditional:successCount/252,successCount,results};
 }
 function readConfig(){
-  const cfg={enemyClass:val('enemyClass'),affinity:val('affinity'),hp:num('hp'),npColor:val('npColor'),random:num('random'),fox:{atk:num('foxBase')+num('foxExtra'),tree:checked('foxTree'),p3:checked('foxP3'),p4:checked('foxP4')},himi:{atk:num('himiBase')+num('himiExtra'),tree:checked('himiTree'),p3:checked('himiP3'),p4:checked('himiP4')}};
+  const buffs={pre:{},post:{}};
+  for(const phase of ['pre','post'])for(const who of ['Party','Fox','Himi']){
+    buffs[phase][who]={};
+    for(const k of ['AB','AA','AQ','B','C']){
+      const id=phase+who+k, value=num(id);
+      if(!Number.isFinite(value)||value<0||value>1000)throw Error('高级 Buff 请输入 0～1000 之间的百分数：'+id);
+      buffs[phase][who][k]=value/100;
+    }
+  }
+  const cfg={enemyClass:val('enemyClass'),affinity:val('affinity'),hp:num('hp'),npColor:val('npColor'),random:num('random'),fox:{atk:num('foxBase')+num('foxExtra'),tree:checked('foxTree'),p3:checked('foxP3'),p4:checked('foxP4')},himi:{atk:num('himiBase')+num('himiExtra'),tree:checked('himiTree'),p3:checked('himiP3'),p4:checked('himiP4')},mainBuff:buffs};
   if(!Number.isInteger(cfg.hp)||cfg.hp<0)throw Error('剩余 HP 需要是非负整数');
   if(cfg.random<.9||cfg.random>1.1||!Number.isFinite(cfg.random))throw Error('伤害倍率应在 0.900～1.100');
   for(const unit of ['fox','himi']){
@@ -158,6 +184,14 @@ async function share(){const params=new URLSearchParams();
   catch{prompt('请复制这个网址：',url);}
 }
 function restore(){const p=new URLSearchParams(location.search);
+  // Legacy v1.3 share links used a single A input for all colors.
+  // Restore those to all three color fields if the new fields are absent.
+  for(const phase of ['pre','post'])for(const who of ['Party','Fox','Himi']){
+    const old=phase+who+'A';
+    if(p.has(old)&&!['AB','AA','AQ'].some(k=>p.has(phase+who+k))){
+      for(const k of ['AB','AA','AQ'])p.set(phase+who+k,p.get(old));
+    }
+  }
   for(const element of document.querySelectorAll('#calculator input, #calculator select')){
     if(!p.has(element.id))continue;
     if(element.type==='checkbox')element.checked=p.get(element.id)==='1';
@@ -179,4 +213,4 @@ function init(){
   run();
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
-if(typeof module!=='undefined')module.exports={evaluate,optimizeHand,oneCard,classMatch,attributeMatch,noMainHands};
+if(typeof module!=='undefined')module.exports={evaluate,optimizeHand,oneCard,mainBuff,classMatch,attributeMatch,noMainHands};

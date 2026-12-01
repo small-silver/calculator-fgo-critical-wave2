@@ -9,7 +9,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header><div class="shell"><div class="eyebrow">FATE / GRAND ORDER · WAVE 2</div><h1>随缘补刀概率计算器</h1><p>精确枚举 3,003 种发牌 × 最优出卡顺序 · 无须 MATLAB · 本地浏览器计算</p></div></header>
+  <header><div class="shell"><div class="eyebrow">FATE / GRAND ORDER · WAVE 2 · WEB v1.4</div><h1>随缘补刀概率计算器</h1><p>精确枚举 3,003 种发牌 × 最优出卡顺序 · 无须 MATLAB · 本地浏览器计算</p></div></header>
   <main class="shell layout">
     <section class="panel inputs">
       <h2>输入参数</h2>
@@ -25,14 +25,37 @@
           <label>等级<select id="foxLevel"><option value="90">90</option><option value="100">100</option><option value="120">120</option><option value="custom">其他（手填银芙芙 ATK）</option></select></label>
           <label>银芙芙 ATK <input id="foxBase" type="number" min="0" step="1" value="12616" required></label>
           <label>额外培养 ATK <input id="foxExtra" type="number" min="0" step="1" value="0" required></label>
-          <div class="checks"><label><input id="foxTree" type="checkbox">满树</label><label><input id="foxP3" type="checkbox">开启被动3</label><label><input id="foxP4" type="checkbox">开启被动4</label></div>
+          <div class="checks"><label><input id="foxTree" type="checkbox" checked>满树</label><label><input id="foxP3" type="checkbox">开启被动3</label><label><input id="foxP4" type="checkbox">开启被动4</label></div>
         </fieldset>
         <fieldset><legend>水卑 <small>Pretender</small></legend>
           <label>等级<select id="himiLevel"><option value="90">90</option><option value="100">100</option><option value="120">120</option><option value="custom">其他（手填银芙芙 ATK）</option></select></label>
           <label>银芙芙 ATK <input id="himiBase" type="number" min="0" step="1" value="13016" required></label>
           <label>额外培养 ATK <input id="himiExtra" type="number" min="0" step="1" value="0" required></label>
-          <div class="checks"><label><input id="himiTree" type="checkbox">满树</label><label><input id="himiP3" type="checkbox">开启被动3</label><label><input id="himiP4" type="checkbox">开启被动4</label></div>
+          <div class="checks"><label><input id="himiTree" type="checkbox" checked>满树</label><label><input id="himiP3" type="checkbox">开启被动3</label><label><input id="himiP4" type="checkbox">开启被动4</label></div>
         </fieldset>
+
+        <details class="advanced" id="advancedBuffs">
+          <summary>高级设置：主手提供的 Buff（默认全部为 0）<span class="chevron">展开设置</span></summary>
+          <p class="advanced-note">按百分比输入，例如 <strong>20</strong> 代表 +20%，而不是 0.20。群体 Buff 同时作用于光狐、水卑；单体 Buff 仅作用于指定从者。同一乘区内加算。A类按<strong>红 / 蓝 / 绿</strong>三种颜色独立填写；B类与C类默认作用于全部颜色。</p>
+          <div class="advanced-section">
+            <h3>主手技能／开局已生效 Buff</h3>
+            <p class="advanced-note">无论宝具在哪个位置，这些 Buff 对两名辅助的普通指令卡均生效。</p>
+            <div class="buff-scroll"><table class="buff-table"><thead><tr><th scope="col">对象</th><th scope="col">红魔放 A%</th><th scope="col">蓝魔放 A%</th><th scope="col">绿魔放 A%</th><th scope="col">加攻 B%</th><th scope="col">爆伤／特攻 C%</th></tr></thead><tbody>
+              <tr><th scope="row">群体（两人）</th><td><input aria-label="前置群体（两人）红魔放" id="prePartyAB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置群体（两人）蓝魔放" id="prePartyAA" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置群体（两人）绿魔放" id="prePartyAQ" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置群体（两人）加攻" id="prePartyB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置群体（两人）爆伤／特攻" id="prePartyC" type="number" min="0" max="1000" value="0" step="0.1"></td></tr>
+              <tr><th scope="row">仅光狐</th><td><input aria-label="前置仅光狐红魔放" id="preFoxAB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅光狐蓝魔放" id="preFoxAA" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅光狐绿魔放" id="preFoxAQ" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅光狐加攻" id="preFoxB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅光狐爆伤／特攻" id="preFoxC" type="number" min="0" max="1000" value="0" step="0.1"></td></tr>
+              <tr><th scope="row">仅水卑</th><td><input aria-label="前置仅水卑红魔放" id="preHimiAB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅水卑蓝魔放" id="preHimiAA" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅水卑绿魔放" id="preHimiAQ" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅水卑加攻" id="preHimiB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="前置仅水卑爆伤／特攻" id="preHimiC" type="number" min="0" max="1000" value="0" step="0.1"></td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="advanced-section">
+            <h3>主手宝具使用后生效的 Buff</h3>
+            <p class="advanced-note">只对排在<strong>宝具之后</strong>的辅助卡生效；宝具之前的卡不享受。比如「光狐红 → 主手宝具 → 水卑蓝」，只有水卑蓝吃到这些加成。</p>
+            <div class="buff-scroll"><table class="buff-table"><thead><tr><th scope="col">对象</th><th scope="col">红魔放 A%</th><th scope="col">蓝魔放 A%</th><th scope="col">绿魔放 A%</th><th scope="col">加攻 B%</th><th scope="col">爆伤／特攻 C%</th></tr></thead><tbody>
+              <tr><th scope="row">群体（两人）</th><td><input aria-label="宝具后群体（两人）红魔放" id="postPartyAB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后群体（两人）蓝魔放" id="postPartyAA" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后群体（两人）绿魔放" id="postPartyAQ" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后群体（两人）加攻" id="postPartyB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后群体（两人）爆伤／特攻" id="postPartyC" type="number" min="0" max="1000" value="0" step="0.1"></td></tr>
+              <tr><th scope="row">仅光狐</th><td><input aria-label="宝具后仅光狐红魔放" id="postFoxAB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅光狐蓝魔放" id="postFoxAA" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅光狐绿魔放" id="postFoxAQ" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅光狐加攻" id="postFoxB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅光狐爆伤／特攻" id="postFoxC" type="number" min="0" max="1000" value="0" step="0.1"></td></tr>
+              <tr><th scope="row">仅水卑</th><td><input aria-label="宝具后仅水卑红魔放" id="postHimiAB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅水卑蓝魔放" id="postHimiAA" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅水卑绿魔放" id="postHimiAQ" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅水卑加攻" id="postHimiB" type="number" min="0" max="1000" value="0" step="0.1"></td><td><input aria-label="宝具后仅水卑爆伤／特攻" id="postHimiC" type="number" min="0" max="1000" value="0" step="0.1"></td></tr>
+            </tbody></table></div>
+          </div>
+        </details>
         <button class="primary" type="submit">计算补刀成功率</button>
       </form>
     </section>
@@ -45,7 +68,7 @@
       <div class="chartWrap"><canvas id="damageChart" aria-label="无主手牌时最优补刀伤害分布图" role="img"></canvas></div>
       <p id="chartInfo" class="subnote">按下“计算补刀成功率”生成伤害分布。</p>
       <div class="actions"><button id="exportBtn" disabled>导出 252 种组合 CSV</button><button id="shareBtn">复制当前参数链接</button></div>
-      <div class="footnote"><strong>计算假设：</strong>15 张牌全新牌堆随机抽 5 张；只要抽到主手指令卡即通关；其余牌必定暴击；宝具可在第1/2/3位；每种无主手发牌比较60种完整出卡序列；不算 EX、敌方防御效果和主手提供的 Buff。伤害计算沿用 MATLAB v1.4 的基础公式，新增宝具位置穷举，仍采用整卡取整近似，尚未逐 Hit 验证。</div>
+      <div class="footnote"><strong>计算假设：</strong>15 张牌全新牌堆随机抽 5 张；只要抽到主手指令卡即通关；其余牌必定暴击；宝具可在第1/2/3位；每种无主手发牌比较60种完整出卡序列；不算 EX、敌方防御效果；主手提供的前置及宝具后 Buff 可在高级设置中分别填写；A类区分红蓝绿魔放。伤害计算沿用 MATLAB v1.4 的基础公式，新增宝具位置穷举，仍采用整卡取整近似，尚未逐 Hit 验证。</div>
       <p id="message" aria-live="polite"></p>
     </section>
   </main>
