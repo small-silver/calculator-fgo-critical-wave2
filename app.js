@@ -1,5 +1,6 @@
 'use strict';
-// Direct JavaScript port of FGO_Wave2_Calculator.m v1.4.
+// Web v1.1: all 3 NP positions, 60 ordered sequences per no-main hand.
+// Based on MATLAB v1.4 damage formulas, not restricted to NP first.
 // Game mechanics/rounding remain as in MATLAB v1.4; verify against Mooncell before publication as authoritative.
 const CLASS_OPTIONS=[['saber','Saber 剑'],['archer','Archer 弓'],['lancer','Lancer 枪'],['rider','Rider 骑'],['caster','Caster 术'],['assassin','Assassin 杀'],['berserker','Berserker 狂'],['ruler','Ruler 裁'],['avenger','Avenger 仇'],['mooncancer','MoonCancer 月癌'],['alterego','AlterEgo AE'],['foreigner','Foreigner 降'],['pretender','Pretender 伪'],['shielder','Shielder 盾']];
 const COLORS={B:1,A:2,Q:3};
@@ -40,21 +41,46 @@ function oneCard(owner,c,position,firstBonus,busterChain,cfg){
   const raw=s.atk*.23*(cardMult*(1+A)+firstBonus)*classFactor*classMultiplier*attrMultiplier*(1+B)*2*(1+C)*cfg.random;
   return Math.floor(Math.max(raw,0))+(busterChain?Math.floor(.2*s.atk):0);
 }
+// Evaluate every pair of distinct support cards and every NP position.
+// Each ordered support pair (a,b) yields three sequences:
+// NP -> a -> b, a -> NP -> b, a -> b -> NP.
+// 5*4*3 = 60 candidates per no-main hand.
+function optimizeHand(hand, cfg) {
+  let best=-Infinity, bestOrder=[], bestA=0, bestB=0;
+  for(const [a,b] of pairs){
+    const aId=hand[a], bId=hand[b];
+    const ca=CARD_COLORS[aId], cb=CARD_COLORS[bId];
+    const mighty=new Set([COLORS[cfg.npColor],ca,cb]).size===3;
+    const busterChain=cfg.npColor==='B'&&ca===1&&cb===1;
+    for(let npPosition=1;npPosition<=3;npPosition++){
+      // 1st Buster (including an NP), or a full Mighty Chain,
+      // grants +0.5 first-card damage modifier to both normal cards.
+      const firstColor=npPosition===1?COLORS[cfg.npColor]:ca;
+      const firstBonus=(firstColor===1||mighty)?0.5:0;
+      const aPosition=npPosition===1?2:1;
+      const bPosition=npPosition===3?2:3;
+      const damage=oneCard(OWNERS[aId],ca,aPosition,firstBonus,busterChain,cfg)
+                  +oneCard(OWNERS[bId],cb,bPosition,firstBonus,busterChain,cfg);
+      if(damage>best){
+        best=damage; bestA=a; bestB=b;
+        const n='主手'+({B:'红',A:'蓝',Q:'绿'})[cfg.npColor]+'宝具';
+        const cardA=cardName(OWNERS[aId],ca);
+        const cardB=cardName(OWNERS[bId],cb);
+        bestOrder=npPosition===1?[n,cardA,cardB]:npPosition===2?[cardA,n,cardB]:[cardA,cardB,n];
+      }
+    }
+  }
+  return {bestDamage:best,cardA:cardName(OWNERS[hand[bestA]],CARD_COLORS[hand[bestA]]),
+    cardB:cardName(OWNERS[hand[bestB]],CARD_COLORS[hand[bestB]]),
+    bestOrder:bestOrder.join(' → ')};
+}
 function evaluate(cfg){
   const results=[];let successCount=0;
   for(let i=0;i<HANDS.length;i++){
-    const hand=HANDS[i];let best=-Infinity,bestA=0,bestB=0;
-    for(const [a,b] of pairs){
-      const ca=CARD_COLORS[hand[a]],cb=CARD_COLORS[hand[b]];
-      const mighty=new Set([COLORS[cfg.npColor],ca,cb]).size===3;
-      const firstBonus=(cfg.npColor==='B'||mighty)?.5:0;
-      const busterChain=cfg.npColor==='B'&&ca===1&&cb===1;
-      const damage=oneCard(OWNERS[hand[a]],ca,2,firstBonus,busterChain,cfg)+oneCard(OWNERS[hand[b]],cb,3,firstBonus,busterChain,cfg);
-      if(damage>best){best=damage;bestA=a;bestB=b;}
-    }
-    const pass=best>=cfg.hp;
+    const optimal=optimizeHand(HANDS[i],cfg);
+    const pass=optimal.bestDamage>=cfg.hp;
     if(pass)successCount++;
-    results.push({case:i+1,bestDamage:best,card2:cardName(OWNERS[hand[bestA]],CARD_COLORS[hand[bestA]]),card3:cardName(OWNERS[hand[bestB]],CARD_COLORS[hand[bestB]]),success:pass});
+    results.push({case:i+1,...optimal,success:pass});
   }
   return {total:(2751+successCount)/3003,conditional:successCount/252,successCount,results};
 }
@@ -118,7 +144,7 @@ function run(){try{
   $('message').textContent='计算完成。';
 }catch(error){$('message').textContent='输入错误：'+error.message;}}
 function exportCSV(){if(!last)return;
-  const rows=[['Case','BestDamage','Card2','Card3','Success'],...last.results.map(r=>[r.case,r.bestDamage,r.card2,r.card3,r.success])];
+  const rows=[['Case','BestDamage','SupportCardA','SupportCardB','BestCardOrder','Success'],...last.results.map(r=>[r.case,r.bestDamage,r.cardA,r.cardB,r.bestOrder,r.success])];
   const csv='\ufeff'+rows.map(row=>row.join(',')).join('\r\n');
   const link=document.createElement('a');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   link.href=url;link.download='fgo_wave2_results.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -153,4 +179,4 @@ function init(){
   run();
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
-if(typeof module!=='undefined')module.exports={evaluate,oneCard,classMatch,attributeMatch,noMainHands};
+if(typeof module!=='undefined')module.exports={evaluate,optimizeHand,oneCard,classMatch,attributeMatch,noMainHands};
